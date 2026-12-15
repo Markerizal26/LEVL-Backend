@@ -80,6 +80,10 @@ class ActiveUsersSeeder extends Seeder
             "https://api.dicebear.com/9.x/avataaars/png?seed={$user->username}",
             'https://ui-avatars.com/api/?name='.rawurlencode($user->name).'&size=256&background=random',
         ];
+        if (filter_var(env('DEMO_OFFLINE', false), FILTER_VALIDATE_BOOLEAN)) {
+            return;
+        }
+
         foreach ([$superadmin, $admin, $instructor, $student] as $user) {
             try {
                 if ($user->hasMedia('avatar')) {

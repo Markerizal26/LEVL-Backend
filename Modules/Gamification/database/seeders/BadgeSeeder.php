@@ -28,7 +28,8 @@ class BadgeSeeder extends Seeder
                 );
 
                 
-                if ($badge->wasRecentlyCreated || $badge->getMedia('icon')->isEmpty()) {
+                if (! filter_var(env('DEMO_OFFLINE', false), FILTER_VALIDATE_BOOLEAN)
+                    && ($badge->wasRecentlyCreated || $badge->getMedia('icon')->isEmpty())) {
                     $badge->clearMediaCollection('icon');
 
                     

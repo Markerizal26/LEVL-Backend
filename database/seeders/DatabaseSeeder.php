@@ -41,6 +41,7 @@ class DatabaseSeeder extends Seeder
             \Modules\Auth\Database\Seeders\UATPersonaSeeder::class,
             UATGamificationPipelineSeeder::class,
             \Modules\Enrollments\Database\Seeders\EnrollmentActivityTimelineSeeder::class,
+            InstructorShowcaseSeeder::class,
         ]);
     }
 }

@@ -52,6 +52,7 @@ RUN composer dump-autoload \
         --no-dev \
         --optimize \
         --no-scripts \
+    && rm -f bootstrap/cache/packages.php bootstrap/cache/services.php \
     && php artisan package:discover --ansi \
     && mkdir -p \
         storage/app/private \

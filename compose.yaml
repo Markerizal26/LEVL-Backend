@@ -1,0 +1,102 @@
+name: levl-demo
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: levl
+      POSTGRES_USER: levl
+      POSTGRES_PASSWORD: levl-demo-local
+    volumes:
+      - levl-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U levl -d levl"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    entrypoint: ["/bin/sh", "/app/docker/demo-entrypoint.sh"]
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      APP_NAME: LEVL
+      APP_ENV: local
+      APP_KEY: base64:4xVqZ4lmJKVKR6fLqG3Do06Tdyo5iKvUyQj3dLLfXzM=
+      APP_DEBUG: "true"
+      DEMO_OFFLINE: "true"
+      APP_URL: http://localhost:8000
+      LOG_CHANNEL: stderr
+      LOG_LEVEL: warning
+      TELESCOPE_ENABLED: "false"
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_DATABASE: levl
+      DB_USERNAME: levl
+      DB_PASSWORD: levl-demo-local
+      SESSION_DRIVER: database
+      CACHE_STORE: redis
+      QUEUE_CONNECTION: redis
+      REDIS_CLIENT: phpredis
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      JWT_SECRET: d379e0338710861d83201cf90e620f08f35b638b1dcdce275ddb7719fad5ab18
+      SUPERADMIN_EMAIL: superadmin.demo@demo.levl.id
+      SUPERADMIN_NAME: Demo Superadmin
+      SUPERADMIN_USERNAME: superadmin_demo
+      SUPERADMIN_PASSWORD: password
+      FRONTEND_URL: http://localhost:3000
+      CORS_ALLOWED_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
+      SCOUT_DRIVER: database
+      OCTANE_SERVER: frankenphp
+      OCTANE_WORKERS: 2
+      OCTANE_MAX_REQUESTS: 1000
+    ports:
+      - "8000:8000"
+    volumes:
+      - levl-storage:/app/storage/app/public
+    healthcheck:
+      test: ["CMD-SHELL", "php -r 'exit(@file_get_contents(\"http://127.0.0.1:8000/\") === false ? 1 : 0);'"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 90s
+
+  frontend:
+    build:
+      context: ../levl-frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE_URL: http://backend:8000/api/v1
+        NEXT_PUBLIC_TOKEN_KEY: levl-local-demo-token-key
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    ports:
+      - "3000:3000"
+
+volumes:
+  levl-postgres:
+  levl-storage:

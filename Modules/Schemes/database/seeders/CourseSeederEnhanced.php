@@ -239,6 +239,12 @@ class CourseSeederEnhanced extends Seeder
 
     private function attachMediaToCourses($courses): void
     {
+        if (filter_var(env('DEMO_OFFLINE', false), FILTER_VALIDATE_BOOLEAN)) {
+            $this->command->info('  📸 Skipping remote course images for offline demo.');
+
+            return;
+        }
+
         $this->command->info('  📸 Attaching media to courses (this may take a while)...');
         
         foreach ($courses as $course) {
